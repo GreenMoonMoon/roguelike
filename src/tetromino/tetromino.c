@@ -18,10 +18,25 @@ static bool quick_fall;
 
 // field of square
 static char field[16][32];
-static char cx, cy;
+static int tshape;
+static char t1x, t1y;
+static char t2x, t2y;
+static char t3x, t3y;
+static char t4x, t4y;
+
+static void set_active_tetromino(int shape) {
+    t1x = t2x = t3x = t4x = 8;
+    t1y = 0;
+    t2y = 1;
+    t3y = 2;
+    t4y = 3;
+}
 
 static void draw_current_tetromino(void) {
-    DrawRectangle(cx * 18 + 12, cy * 18 + 12, 16, 16, BLUE);
+    DrawRectangle(t1x * 18 + 12, t1y * 18 + 12, 16, 16, BLUE);
+    DrawRectangle(t2x * 18 + 12, t2y * 18 + 12, 16, 16, BLUE);
+    DrawRectangle(t3x * 18 + 12, t3y * 18 + 12, 16, 16, BLUE);
+    DrawRectangle(t4x * 18 + 12, t4y * 18 + 12, 16, 16, BLUE);
 }
 
 static void draw_field(void) {
@@ -41,8 +56,7 @@ static void init(void) {
     timer = 0.0f;
     quick_fall = false;
 
-    cx = 8;
-    cy = 0;
+    set_active_tetromino(0);
 }
 
 static void close(void) {
@@ -50,19 +64,26 @@ static void close(void) {
 }
 
 static void process_inputs(void) {
+    // left most tetromino will always be t1
     if (IsKeyPressed(KEY_LEFT) || IsKeyPressedRepeat(KEY_LEFT)) {
-        if (cx > 0) {
-            cx -= 1;
+        if (t1x > 0) {
+            t1x--;
+            t2x--;
+            t3x--;
+            t4x--;
             timer = 0;
         }
     }
+    // right most tetromino will always be t4
     if (IsKeyPressed(KEY_RIGHT) || IsKeyPressedRepeat(KEY_RIGHT)) {
-        if (cx < 15) {
-            cx += 1;
+        if (t4x < 15) {
+            t1x++;
+            t2x++;
+            t3x++;
+            t4x++;
             timer = 0;
         }
     }
-
     if (IsKeyPressed(KEY_DOWN)) {
         quick_fall = true; // set to false once the tetromino is settled
     }
@@ -75,27 +96,90 @@ static void process_inputs(void) {
 }
 
 static bool check_collisions(void) {
-    if ( cy == 31) {
+    // T1
+    if ( t1y == 31) {
+        return true;
+    }
+    if (field[t1x][t1y + 1] > 0) {
         return true;
     }
 
-    if (field[cx][cy + 1] > 0) {
+    //T2
+    if ( t2y == 31) {
+        return true;
+    }
+    if (field[t1x][t2y + 1] > 0) {
+        return true;
+    }
+    
+    //T3
+    if ( t3y == 31) {
+        return true;
+    }
+    if (field[t3x][t3y + 1] > 0) {
+        return true;
+    }
+    
+    //T4
+    if ( t4y == 31) {
+        return true;
+    }
+    if (field[t4x][t4y + 1] > 0) {
         return true;
     }
 
     return false;
 }
 
+static void erase_and_shift_line(const char line) {
+    for (int y = line; y > 1; --y) {
+        for (int x = 0; x < 15; ++x) {
+            field[x][y] = field[x][y - 1];
+        }
+    }
+}
+
+static void check_completed_lines(void) {
+    bool complete = false;
+    for (int x = 0; x < 16; ++x) {
+        complete = (field[x][t1y] > 0 );
+    }
+    if (complete){ erase_and_shift_line(t1y); }
+
+    for (int x = 0; x < 16; ++x) {
+        complete = (field[x][t2y] > 0 );
+    }
+    if (complete){ erase_and_shift_line(t2y); }
+    
+    for (int x = 0; x < 16; ++x) {
+        complete = (field[x][t3y] > 0 );
+    }
+    if (complete){ erase_and_shift_line(t3y); }
+
+    for (int x = 0; x < 16; ++x) {
+        complete = (field[x][t4y] > 0 );
+    }
+    if (complete){ erase_and_shift_line(t4y); }
+}
+
 static void set_tetromino() {
-    field[cx][cy] = 1;
+    field[t1x][t1y] = 1;
+    field[t2x][t2y] = 1;
+    field[t3x][t3y] = 1;
+    field[t4x][t4y] = 1;
     // reset active tetromino position
-    cx = 8;
-    cy = 0;
     quick_fall = false;
+
+    check_completed_lines();
+
+    set_active_tetromino(0);
 }
 
 static void step(void) {
-    cy++;
+    t1y++;
+    t2y++;
+    t3y++;
+    t4y++;
 }
 
 static void start_game(void) {
@@ -115,8 +199,8 @@ static void run(void) {
         if (timer >= step_length * 0.001f) {
             timer = 0;
             if( check_collisions()) {
-                if ( cy == 0 ) { end_game(); }
-                set_tetromino();
+                if ( t1y == 0 || t2y == 0 || t3y == 0 || t4y == 0) { end_game(); }
+                else { set_tetromino(); }
             }
             else { step(); }
         }
