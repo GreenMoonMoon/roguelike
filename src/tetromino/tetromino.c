@@ -2,14 +2,14 @@
 #include "raylib.h"
 #include "rlgl.h"
 
-typedef enum TetroShape {
-    TS_LINE,
-    TS_L,
-    TS_J,
-    TS_S,
-    TS_Z,
-    TS_CUBE,
-} TetroShape;
+typedef enum Shape {
+    SHAPE_LINE,
+    SHAPE_L,
+    SHAPE_J,
+    SHAPE_S,
+    SHAPE_Z,
+    SHAPE_CUBE,
+} Shape;
 
 static unsigned int normal_step;
 const unsigned int fast_step = 15;
@@ -18,25 +18,70 @@ static bool quick_fall;
 
 // field of square
 static char field[16][32];
-static int tshape;
-static char t1x, t1y;
-static char t2x, t2y;
-static char t3x, t3y;
-static char t4x, t4y;
+struct {
+    struct Coordinate {
+        char x, y;
+    } blocks[4];
+    char min, max;
+    Shape shape;
+} active_tetromino;
 
-static void set_active_tetromino(int shape) {
-    t1x = t2x = t3x = t4x = 8;
-    t1y = 0;
-    t2y = 1;
-    t3y = 2;
-    t4y = 3;
+static void build_active_tetromino(const Shape shape) {
+    active_tetromino.shape = shape;
+    switch(shape) {
+        case SHAPE_LINE:
+            active_tetromino.blocks[0] = (struct Coordinate){8, 0}; break;
+            active_tetromino.blocks[1] = (struct Coordinate){8, 1}; break;
+            active_tetromino.blocks[2] = (struct Coordinate){8, 2}; break;
+            active_tetromino.blocks[3] = (struct Coordinate){8, 3}; break;
+            active_tetromino.min = active_tetromino.max = 8;
+        case SHAPE_L:
+            active_tetromino.blocks[0] = (struct Coordinate){8, 0}; break;
+            active_tetromino.blocks[1] = (struct Coordinate){8, 1}; break;
+            active_tetromino.blocks[2] = (struct Coordinate){8, 2}; break;
+            active_tetromino.blocks[3] = (struct Coordinate){9, 2}; break;
+            active_tetromino.min = 8;
+            active_tetromino.max = 9;
+        case SHAPE_J:
+            active_tetromino.blocks[0] = (struct Coordinate){8, 0}; break;
+            active_tetromino.blocks[1] = (struct Coordinate){8, 1}; break;
+            active_tetromino.blocks[2] = (struct Coordinate){8, 2}; break;
+            active_tetromino.blocks[3] = (struct Coordinate){7, 2}; break;
+            active_tetromino.min = 7;
+            active_tetromino.max = 8;
+        case SHAPE_S:
+            active_tetromino.blocks[0] = (struct Coordinate){8, 0}; break;
+            active_tetromino.blocks[1] = (struct Coordinate){9, 0}; break;
+            active_tetromino.blocks[2] = (struct Coordinate){8, 1}; break;
+            active_tetromino.blocks[3] = (struct Coordinate){7, 1}; break;
+            active_tetromino.min = 7;
+            active_tetromino.max = 9;
+        case SHAPE_Z:
+            active_tetromino.blocks[0] = (struct Coordinate){7, 0}; break;
+            active_tetromino.blocks[1] = (struct Coordinate){8, 0}; break;
+            active_tetromino.blocks[2] = (struct Coordinate){8, 1}; break;
+            active_tetromino.blocks[3] = (struct Coordinate){9, 1}; break;
+            active_tetromino.min = 7;
+            active_tetromino.max = 9;
+        case SHAPE_CUBE:
+            active_tetromino.blocks[0] = (struct Coordinate){8, 0}; break;
+            active_tetromino.blocks[1] = (struct Coordinate){9, 0}; break;
+            active_tetromino.blocks[2] = (struct Coordinate){8, 1}; break;
+            active_tetromino.blocks[3] = (struct Coordinate){9, 1}; break;
+            active_tetromino.min = 8;
+            active_tetromino.max = 9;
+    }
 }
 
+static void rotate_active_tetromino_left(void) {}
+
+static void rotate_active_tetromino_right(void) {}
+
 static void draw_current_tetromino(void) {
-    DrawRectangle(t1x * 18 + 12, t1y * 18 + 12, 16, 16, BLUE);
-    DrawRectangle(t2x * 18 + 12, t2y * 18 + 12, 16, 16, BLUE);
-    DrawRectangle(t3x * 18 + 12, t3y * 18 + 12, 16, 16, BLUE);
-    DrawRectangle(t4x * 18 + 12, t4y * 18 + 12, 16, 16, BLUE);
+    DrawRectangle(active_tetromino.blocks[0].x * 18 + 12, active_tetromino.blocks[0].y * 18 + 12, 16, 16, BLUE);
+    DrawRectangle(active_tetromino.blocks[1].x * 18 + 12, active_tetromino.blocks[1].y * 18 + 12, 16, 16, BLUE);
+    DrawRectangle(active_tetromino.blocks[2].x * 18 + 12, active_tetromino.blocks[2].y * 18 + 12, 16, 16, BLUE);
+    DrawRectangle(active_tetromino.blocks[3].x * 18 + 12, active_tetromino.blocks[3].y * 18 + 12, 16, 16, BLUE);
 }
 
 static void draw_field(void) {
@@ -56,7 +101,7 @@ static void init(void) {
     timer = 0.0f;
     quick_fall = false;
 
-    set_active_tetromino(0);
+    build_active_tetromino(GetRandomValue(0, 7));
 }
 
 static void close(void) {
@@ -66,21 +111,25 @@ static void close(void) {
 static void process_inputs(void) {
     // left most tetromino will always be t1
     if (IsKeyPressed(KEY_LEFT) || IsKeyPressedRepeat(KEY_LEFT)) {
-        if (t1x > 0) {
-            t1x--;
-            t2x--;
-            t3x--;
-            t4x--;
+        if (active_tetromino.min > 0) {
+            active_tetromino.blocks[0].x--;
+            active_tetromino.blocks[1].x--;
+            active_tetromino.blocks[2].x--;
+            active_tetromino.blocks[3].x--;
+            active_tetromino.min--;
+            active_tetromino.max--;
             timer = 0;
         }
     }
     // right most tetromino will always be t4
     if (IsKeyPressed(KEY_RIGHT) || IsKeyPressedRepeat(KEY_RIGHT)) {
-        if (t4x < 15) {
-            t1x++;
-            t2x++;
-            t3x++;
-            t4x++;
+        if (active_tetromino.max < 15) {
+            active_tetromino.blocks[0].x++;
+            active_tetromino.blocks[1].x++;
+            active_tetromino.blocks[2].x++;
+            active_tetromino.blocks[3].x++;
+            active_tetromino.min++;
+            active_tetromino.max++;
             timer = 0;
         }
     }
@@ -96,36 +145,13 @@ static void process_inputs(void) {
 }
 
 static bool check_collisions(void) {
-    // T1
-    if ( t1y == 31) {
-        return true;
-    }
-    if (field[t1x][t1y + 1] > 0) {
-        return true;
-    }
-
-    //T2
-    if ( t2y == 31) {
-        return true;
-    }
-    if (field[t1x][t2y + 1] > 0) {
-        return true;
-    }
-    
-    //T3
-    if ( t3y == 31) {
-        return true;
-    }
-    if (field[t3x][t3y + 1] > 0) {
-        return true;
-    }
-    
-    //T4
-    if ( t4y == 31) {
-        return true;
-    }
-    if (field[t4x][t4y + 1] > 0) {
-        return true;
+    for (int t = 0; t < 4; ++t) {
+        if ( active_tetromino.blocks[t].y == 31) {
+            return true;
+        }
+        if (field[active_tetromino.blocks[t].x][active_tetromino.blocks[t].y + 1] > 0) {
+            return true;
+        }
     }
 
     return false;
@@ -140,46 +166,32 @@ static void erase_and_shift_line(const char line) {
 }
 
 static void check_completed_lines(void) {
-    bool complete = false;
-    for (int x = 0; x < 16; ++x) {
-        complete = (field[x][t1y] > 0 );
+    bool complete = true;
+    for (int t = 0; t < 4; ++t) {
+        for (int x = 0; x < 16; ++x) {
+            complete = (field[x][active_tetromino.blocks[t].y] > 0 );
+        }
     }
-    if (complete){ erase_and_shift_line(t1y); }
-
-    for (int x = 0; x < 16; ++x) {
-        complete = (field[x][t2y] > 0 );
-    }
-    if (complete){ erase_and_shift_line(t2y); }
-    
-    for (int x = 0; x < 16; ++x) {
-        complete = (field[x][t3y] > 0 );
-    }
-    if (complete){ erase_and_shift_line(t3y); }
-
-    for (int x = 0; x < 16; ++x) {
-        complete = (field[x][t4y] > 0 );
-    }
-    if (complete){ erase_and_shift_line(t4y); }
 }
 
-static void set_tetromino() {
-    field[t1x][t1y] = 1;
-    field[t2x][t2y] = 1;
-    field[t3x][t3y] = 1;
-    field[t4x][t4y] = 1;
+static void set_tetromino(void) {
+    field[active_tetromino.blocks[0].x][active_tetromino.blocks[0].y] = 1;
+    field[active_tetromino.blocks[1].x][active_tetromino.blocks[1].y] = 1;
+    field[active_tetromino.blocks[2].x][active_tetromino.blocks[2].y] = 1;
+    field[active_tetromino.blocks[3].x][active_tetromino.blocks[3].y] = 1;
     // reset active tetromino position
     quick_fall = false;
 
-    check_completed_lines();
+    //check_completed_lines();
 
-    set_active_tetromino(0);
+    build_active_tetromino(GetRandomValue(0, 7));
 }
 
 static void step(void) {
-    t1y++;
-    t2y++;
-    t3y++;
-    t4y++;
+    active_tetromino.blocks[0].y++;
+    active_tetromino.blocks[1].y++;
+    active_tetromino.blocks[2].y++;
+    active_tetromino.blocks[3].y++;
 }
 
 static void start_game(void) {
@@ -199,8 +211,7 @@ static void run(void) {
         if (timer >= step_length * 0.001f) {
             timer = 0;
             if( check_collisions()) {
-                if ( t1y == 0 || t2y == 0 || t3y == 0 || t4y == 0) { end_game(); }
-                else { set_tetromino(); }
+                set_tetromino();
             }
             else { step(); }
         }
