@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <stdio.h>
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
@@ -10,6 +11,10 @@ static int texture_width;
 static int texture_height;
 
 bool is_running = true;
+
+static int tile_count = 0;
+static int *tile_layer = NULL;
+static int tile_layer_width = 0;
 
 static void init(void) {
     if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -24,11 +29,34 @@ static void init(void) {
     }
     
     SDL_Surface *surface = IMG_Load("../assets/tilemap_packed.png");
+    texture->w = surface->w;
+    texture->h = surface->h;
     texture = SDL_CreateTextureFromSurface(renderer, surface);
+    if (!texture) {
+        SDL_Log("Cannot create texture!: %s", SDL_GetError());
+    }
     SDL_DestroySurface(surface);
+
+    //SDL_GetDisplayProperties(SDL_GetDisplayForWindow(window));
+    tile_count = 5;
+    tile_layer = malloc(sizeof(int) * tile_count);
+    tile_layer_width = 5;
+
+    tile_layer[0] = 1;
+    tile_layer[1] = 1;
+    tile_layer[2] = 1;
+    tile_layer[3] = 1;
+    tile_layer[4] = 1;
 }
 
 static void close(void) {
+    free(tile_layer);
+
+    SDL_DestroyTexture(texture);
+
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
 }
 
 void handle_inputs() {
@@ -49,7 +77,19 @@ static void run(void) {
 
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
         SDL_RenderClear(renderer);
+
         // draw_level();
+        SDL_FRect src_rect = {0, 0, 16.0f, 16.0f};
+        SDL_FRect dst_rect = {0, 0, 16.0f, 16.0f};
+        for (int i = 0; i < tile_count; ++i){
+            src_rect.x = 16;
+            src_rect.y = 16;
+
+            dst_rect.x = (i % tile_layer_width) * 16;
+            dst_rect.y = (i / tile_layer_width) * 16;
+
+            SDL_RenderTexture(renderer, texture, &src_rect, &dst_rect);
+        }
 
         SDL_RenderPresent(renderer);
     }
