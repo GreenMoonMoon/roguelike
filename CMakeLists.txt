@@ -1,12 +1,14 @@
 cmake_minimum_required(VERSION 3.18)
-project(sandbox)
+project(roguelike)
 
-# sanbox
-add_executable(sandbox)
-target_sources(sandbox PRIVATE main.c)
-target_link_libraries(sandbox PRIVATE raylib m GL pthread dl)
+find_package(SDL3)
+find_package(SDL3_image)
 
-# tetromino
-add_executable(tetromino)
-target_sources(tetromino PRIVATE src/tetromino/tetromino.c)
-target_link_libraries(tetromino PRIVATE raylib m GL pthread dl)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+add_executable(roguelike)
+target_sources(roguelike PRIVATE
+    main.c
+    src/level.c
+)
+target_link_libraries(roguelike PRIVATE SDL3_image::SDL3_image SDL3::SDL3 m)
