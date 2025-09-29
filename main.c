@@ -1,3 +1,5 @@
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_video.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <SDL3/SDL.h>
@@ -28,25 +30,29 @@ static void init(void) {
         return;
     }
     
-    SDL_Surface *surface = IMG_Load("../assets/tilemap_packed.png");
-    texture->w = surface->w;
-    texture->h = surface->h;
+    SDL_Surface *surface = IMG_Load("assets/tilemap_packed.png");
+    if (!surface) {
+        SDL_Log("Could not load image: %s", SDL_GetError());
+    }
+
     texture = SDL_CreateTextureFromSurface(renderer, surface);
     if (!texture) {
         SDL_Log("Cannot create texture!: %s", SDL_GetError());
     }
     SDL_DestroySurface(surface);
 
-    //SDL_GetDisplayProperties(SDL_GetDisplayForWindow(window));
-    tile_count = 5;
-    tile_layer = malloc(sizeof(int) * tile_count);
-    tile_layer_width = 5;
+    SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
 
-    tile_layer[0] = 1;
-    tile_layer[1] = 1;
-    tile_layer[2] = 1;
-    tile_layer[3] = 1;
-    tile_layer[4] = 1;
+    // build tile grid
+    int window_width, window_height;
+    SDL_GetWindowSize(window, &window_width, &window_height);
+    tile_layer_width = window_width / 8 + 1;
+    tile_count = (window_height / 8 + 1) * tile_layer_width;
+    tile_layer = malloc(sizeof(int) * tile_count);
+
+    for (int i = 0; i < tile_count; ++i) {
+        tile_layer[i] = rand() % 10;
+    }
 }
 
 static void close(void) {
@@ -80,13 +86,13 @@ static void run(void) {
 
         // draw_level();
         SDL_FRect src_rect = {0, 0, 16.0f, 16.0f};
-        SDL_FRect dst_rect = {0, 0, 16.0f, 16.0f};
+        SDL_FRect dst_rect = {0, 0, 16.0f * 8, 16.0f * 8};
         for (int i = 0; i < tile_count; ++i){
-            src_rect.x = 16;
-            src_rect.y = 16;
+            src_rect.x = (tile_layer[i] % 12) * 16;
+            src_rect.y = (tile_layer[i] / 12) * 16;
 
-            dst_rect.x = (i % tile_layer_width) * 16;
-            dst_rect.y = (i / tile_layer_width) * 16;
+            dst_rect.x = (i % tile_layer_width) * 16 * 8;
+            dst_rect.y = (i / tile_layer_width) * 16 * 8;
 
             SDL_RenderTexture(renderer, texture, &src_rect, &dst_rect);
         }
