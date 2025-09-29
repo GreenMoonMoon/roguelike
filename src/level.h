@@ -1,9 +1,14 @@
 #ifndef ROGUELIKE_LEVEL_H
 #define ROGUELIKE_LEVEL_H
 
-void load_level(void);
+typedef struct TileLayer {
+    int tile_count;
+    char *tiles;
+} TileLayer;
 
-void unload_level(void);
+TileLayer load_level(void);
+
+void unload_level(TileLayer layer);
 
 void draw_level(void);
 

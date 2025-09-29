@@ -1,9 +1,9 @@
-#include <SDL3/SDL_error.h>
-#include <SDL3/SDL_video.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
+
+#include "src/level.h"
 
 static SDL_Window *window = NULL;
 static SDL_Renderer *renderer = NULL;
@@ -12,7 +12,8 @@ static SDL_Texture *texture = NULL;
 static int texture_width;
 static int texture_height;
 
-bool is_running = true;
+static bool is_running = true;
+static TileLayer layer;
 
 static int tile_count = 0;
 static int *tile_layer = NULL;
@@ -43,19 +44,24 @@ static void init(void) {
 
     SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
 
-    // build tile grid
-    int window_width, window_height;
-    SDL_GetWindowSize(window, &window_width, &window_height);
-    tile_layer_width = window_width / 8 + 1;
-    tile_count = (window_height / 8 + 1) * tile_layer_width;
-    tile_layer = malloc(sizeof(int) * tile_count);
+    // load map
+    layer = load_level();
 
-    for (int i = 0; i < tile_count; ++i) {
-        tile_layer[i] = rand() % 10;
-    }
+    // // build tile grid
+    // int window_width, window_height;
+    // SDL_GetWindowSize(window, &window_width, &window_height);
+    // tile_layer_width = window_width / 8 + 1;
+    // tile_count = (window_height / 8 + 1) * tile_layer_width;
+    // tile_layer = malloc(sizeof(int) * tile_count);
+
+    // for (int i = 0; i < tile_count; ++i) {
+    //     tile_layer[i] = rand() % 10;
+    // }
 }
 
 static void close(void) {
+    unload_level(layer);
+
     free(tile_layer);
 
     SDL_DestroyTexture(texture);

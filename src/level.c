@@ -1,18 +1,39 @@
+#include <stdlib.h>
+#include <string.h>
 #include "level.h"
 
-void init_level(void) {
+const char tile_layer[16 * 16] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 1, 2, 2, 2, 2, 2, 2, 3, 0, 0, 0, 0, 0, 0, 0,
+    0,14,43,43,43,43,43,43,16, 0, 0, 0, 0, 0, 0, 0,
+    0,14,51,51,51,51,51,53,16, 0, 0, 0, 0, 0, 0, 0,
+    0,14,49,49,49,49,49,49,16, 0, 0, 0, 0, 0, 0, 0,
+    0,14,49,49,49,49,49,49,16, 0, 0, 0, 0, 0, 0, 0,
+    0,14,49,49,49,49,49,49,16, 0, 0, 0, 0, 0, 0, 0,
+    0,14,49,49,49,49,49,49,16, 0, 0, 0, 0, 0, 0, 0,
+    0,26,27,27,27,27,27,27,28, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+};
+
+TileLayer load_level(void) {
+    TileLayer layer = {
+        .tile_count = 16 * 16,
+        .tiles = malloc(sizeof(char) * 16 * 16)
+    };
+
+    memccpy(layer.tiles, tile_layer, '\0', layer.tile_count);
+
+    return layer;
 }
 
-void cleanup_level(void) {
-
-}
-
-void load_level(void) {
-
-}
-
-void unload_level(void) {
-
+void unload_level(TileLayer layer) {
+    if(NULL == layer.tiles) { free(layer.tiles); }
 }
 
 void draw_level(void) {
